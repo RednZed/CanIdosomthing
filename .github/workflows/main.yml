@@ -1,0 +1,49 @@
+name: VPS_Tailscale_Hanya_SSH
+
+on: 
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup SSH & Password
+        run: |
+          # Password default buat tutorial
+          echo "root:rahasia123" | sudo chpasswd
+          sudo sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+          sudo service ssh restart
+          echo "✅ SSH Siap! User: root, Pass: rahasia123"
+
+      - name: Install & Run Tailscale (Anti-Stuck & Auto-IP)
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          echo "🚀 Menghubungkan ke Tailscale..."
+          
+          # WAJIB: Pastikan lo sudah pasang TAILSCALE_KEY di Secrets GitHub
+          # Biar status 'NeedsLogin' di log lo hilang selamanya!
+          sudo tailscale up --authkey=${{ secrets.TAILSCALE_KEY }} --hostname=VPS-Habib-Gacor --timeout 30s || true
+          
+          # Kasih jeda 5 detik biar sistem dapet IP angka
+          sleep 5
+          
+          echo "------------------------------------------"
+          echo "📌 INFO KONEKSI REAL-TIME:"
+          # Ini perintah kunci buat nampilin IP angka (100.x.x.x) yang lo mau
+          TS_IP=$(tailscale ip -4 || echo "Gagal! Cek Auth Key lo di Secrets")
+          echo "IP TAILSCALE : $TS_IP"
+          echo "USER SSH     : root"
+          echo "PASS SSH     : rahasia123"
+          echo "------------------------------------------"
+
+      - name: Keep Alive (6 Jam)
+        run: |
+          echo "VPS Aktif 6 Jam! Jam tayang pasti valid!"
+          # Loop supaya log terus jalan dan workflow nggak dianggap hang
+          for i in {1..360}; do
+            echo "Menit ke-$i: VPS masih gacor parah..."
+            sleep 60
+          done
